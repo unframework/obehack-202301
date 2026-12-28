@@ -29,12 +29,16 @@ unsigned char inputBuffer[256]; // pixel buffer as received over UDP
 
 #define AMBIENCE_WAIT_MS 5000
 #define INACTIVITY_WAIT_MS (60 * 60000)
+#define RENDER_REPORT_FRAMES 256
 
 // simple 16x16 render buffer
 unsigned char renderBuffer[256];
 
 unsigned long ambienceStartTime = 0;
 unsigned long inactivityTime = 0;
+
+unsigned long renderMicrosTotal = 0;
+unsigned int renderFrameCount = 0;
 
 void ambienceResetCountdown() {
   ambienceStartTime = millis() + AMBIENCE_WAIT_MS;
@@ -45,8 +49,19 @@ void ambienceYield() {
   const unsigned long currentTime = millis();
 
   if (currentTime > ambienceStartTime) {
+    const unsigned long renderStartMicros = micros();
     render16x16(renderBuffer);
+    renderMicrosTotal += micros() - renderStartMicros;
+
     updateRenderQueue(renderBuffer);
+
+    renderFrameCount++;
+    if (renderFrameCount == RENDER_REPORT_FRAMES) {
+      Serial.printf("render: %lu us/frame\n",
+                    renderMicrosTotal / RENDER_REPORT_FRAMES);
+      renderMicrosTotal = 0;
+      renderFrameCount = 0;
+    }
   }
 
   if (currentTime > inactivityTime) {
