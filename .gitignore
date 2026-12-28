@@ -4,3 +4,6 @@ arduino_secrets.h
 # previewer UI temp files
 /vfb-ui/node_modules
 /vfb-ui/dist
+
+# native moire check build
+/vfb-wrapper/check/moire_check
