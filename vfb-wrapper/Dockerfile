@@ -6,7 +6,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update
 
 # cache NPM dependencies
-RUN npm install --no-save express
+RUN npm install --no-save express@4
 
 # clone the FastLED library with NO_MCU platform
 RUN git clone \
