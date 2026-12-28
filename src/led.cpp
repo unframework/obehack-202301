@@ -118,8 +118,7 @@ void initLEDOutput() {
   digitalWrite(LEDARRAY_CLK, LOW);
   digitalWrite(LEDARRAY_DI, LOW);
 
-  // turn on display
-  digitalWrite(LEDARRAY_EN, LOW);
+  startLEDOutput();
 
   // setup render loop
   timer1_attachInterrupt(onTimerISR);
@@ -137,6 +136,11 @@ void updateRenderQueue(unsigned char *buffer) {
     const int pwmDuty = pwmDutyCounts[value];
     renderQueue[pixel] = pwmDuty;
   }
+}
+
+void startLEDOutput() {
+  // turn on display
+  digitalWrite(LEDARRAY_EN, LOW);
 }
 
 void stopLEDOutput() {

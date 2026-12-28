@@ -4,7 +4,7 @@
 
 - Custom-hacked IKEA Obegränsad 16x16 LED panel, used for home decor or possibly live show visuals.
 - Built-in ambient effects (eg smoke, moire) or pixel frames streamed in over the network.
-- Control the panel remotely: on/off, brightness, effect selection.
+- Control the panel remotely: on/off, effect selection.
 
 ## Context
 
@@ -23,7 +23,7 @@
 - ✅ PlatformIO build
 - remote control via MQTT for Home Assistant integration
   - keep deep sleep only triggered via long-press, inactivity just blanks LEDs
-  - MQTT with Home Assistant Discovery: `light` entity with brightness and effect select, last-will packet support
+  - MQTT with Home Assistant Discovery: `light` entity with on/off and effect select, last-will packet support
   - stream mode improvements: idle anim (corner pixel blink?)
   - TBD: switch stream mode to accept DDP on port 4048 instead of raw bytes
 

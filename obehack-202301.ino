@@ -7,7 +7,9 @@
 #include "arduino_secrets.h"
 #include "src/button.h"
 #include "src/effects.h"
+#include "src/ha.h"
 #include "src/led.h"
+#include "src/light.h"
 
 /*
 
@@ -15,6 +17,9 @@ Sample arduino_secrets.h:
 
 #define SECRET_SSID "mySSID"
 #define SECRET_PASSWORD "password123"
+#define SECRET_MQTT_HOST "192.168.1.10"
+#define SECRET_MQTT_USER "obehack"
+#define SECRET_MQTT_PASSWORD "password123"
 
 */
 const char *ssid = SECRET_SSID;
@@ -28,29 +33,38 @@ unsigned int localUDPPort = 7007; // local port to listen on
 unsigned char inputBuffer[256]; // pixel buffer as received over UDP
 
 #define AMBIENCE_WAIT_MS 5000
-#define INACTIVITY_WAIT_MS (60 * 60000)
+#define INACTIVITY_WAIT_MS (6 * 60 * 60000UL)
 #define RENDER_REPORT_FRAMES 256
 
 // simple 16x16 render buffer
 unsigned char renderBuffer[256];
 
-unsigned long ambienceStartTime = 0;
-unsigned long inactivityTime = 0;
+unsigned long streamFrameTime = 0;
+unsigned long activityTime = 0;
 
 unsigned long renderMicrosTotal = 0;
 unsigned int renderFrameCount = 0;
 
-void ambienceResetCountdown() {
-  ambienceStartTime = millis() + AMBIENCE_WAIT_MS;
-  inactivityTime = ambienceStartTime + INACTIVITY_WAIT_MS;
+void applyLightState() {
+  if (lightState.on) {
+    startLEDOutput();
+  } else {
+    stopLEDOutput();
+  }
+}
+
+void setLightOn(bool on) {
+  lightState.on = on;
+  applyLightState();
+  publishHALightState();
 }
 
 void ambienceYield() {
   const unsigned long currentTime = millis();
 
-  if (currentTime > ambienceStartTime) {
+  if (lightState.on && currentTime - streamFrameTime >= AMBIENCE_WAIT_MS) {
     const unsigned long renderStartMicros = micros();
-    render16x16(renderBuffer);
+    effects[lightState.effect].render(renderBuffer);
     renderMicrosTotal += micros() - renderStartMicros;
 
     updateRenderQueue(renderBuffer);
@@ -64,16 +78,18 @@ void ambienceYield() {
     }
   }
 
-  if (currentTime > inactivityTime) {
-    stopLEDOutput();
-    ESP.deepSleep(0);
+  if (lightState.on && currentTime - activityTime >= INACTIVITY_WAIT_MS) {
+    setLightOn(false);
   }
 
   updateButton();
 
-  // bump inactivity timeout as needed
   if (buttonState.pressed || buttonState.released) {
-    inactivityTime = currentTime + INACTIVITY_WAIT_MS;
+    activityTime = currentTime;
+  }
+
+  if (buttonState.pressed && !lightState.on) {
+    setLightOn(true);
   }
 
   // when long-press is detected, shut down display to signal power-down
@@ -86,17 +102,21 @@ void ambienceYield() {
   if (longPressState.released) {
     ESP.deepSleep(0);
   }
+
+  persistLightSettings();
 }
 
 void setup() {
-  // initial inactivity timeout
-  inactivityTime = millis() + INACTIVITY_WAIT_MS;
+  activityTime = millis();
+  streamFrameTime = activityTime - AMBIENCE_WAIT_MS;
 
   // button and reference pin
   initButton();
 
+  loadLightSettings();
+
   // test pattern
-  render16x16(renderBuffer);
+  effects[lightState.effect].render(renderBuffer);
   updateRenderQueue(renderBuffer);
 
   // start the hardware display loop
@@ -141,17 +161,27 @@ void setup() {
     ambienceYield();
     Serial.println("mDNS responder started");
   }
+
+  initHA();
 }
 
 void loop() {
   ambienceYield();
 
+  updateHA();
+
+  if (haState.commanded) {
+    activityTime = millis();
+    applyLightState();
+    publishHALightState();
+  }
+
   // receive incoming UDP packet
   const int packetSize = UDP.parsePacket();
 
   if (packetSize) {
-    // reset ambience countdown while we are receiving data
-    ambienceResetCountdown();
+    // hold off ambience while we are receiving data
+    streamFrameTime = activityTime = millis();
 
     const int len = UDP.read(inputBuffer, 256);
     if (len == 256) {
