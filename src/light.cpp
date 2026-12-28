@@ -13,8 +13,9 @@ struct storedSettings_t {
 };
 
 struct lightState_t lightState = {
-    true, // on
-    0,    // effect
+    true,  // on
+    0,     // effect
+    false, // streaming
 };
 
 struct storedSettings_t storedSettings;

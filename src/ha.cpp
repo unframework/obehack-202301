@@ -11,6 +11,8 @@
 #define MQTT_BUFFER_SIZE 1024
 #define RECONNECT_WAIT_MS 30000
 
+#define STREAM_EFFECT_NAME "stream"
+
 // connect attempts block the main loop, so keep them short
 #define CONNECT_TIMEOUT_MS 1000
 #define SOCKET_TIMEOUT_S 2
@@ -35,8 +37,9 @@ unsigned long lastConnectAttemptTime = 0;
 String discoveryConfig() {
   String effectList;
   for (int i = 0; i < effectCount; i++) {
-    effectList += (i ? ",\"" : "\"") + String(effects[i].name) + "\"";
+    effectList += "\"" + String(effects[i].name) + "\",";
   }
+  effectList += "\"" STREAM_EFFECT_NAME "\"";
 
   return String("{") +
          "\"~\":\"" + baseTopic + "\"," +
@@ -73,11 +76,16 @@ void onMessage(char *topic, byte *payload, unsigned int length) {
   if (commandTopic == topic) {
     lightState.on = strcmp(value, "ON") == 0;
   } else if (effectCommandTopic == topic) {
-    const int effect = findEffect(value);
-    if (effect < 0) {
-      return;
+    if (strcmp(value, STREAM_EFFECT_NAME) == 0) {
+      lightState.streaming = true;
+    } else {
+      const int effect = findEffect(value);
+      if (effect < 0) {
+        return;
+      }
+      lightState.effect = effect;
+      lightState.streaming = false;
     }
-    lightState.effect = effect;
   } else {
     return;
   }
@@ -146,5 +154,7 @@ void publishHALightState() {
   mqtt.publish((baseTopic + "/state").c_str(), lightState.on ? "ON" : "OFF",
                true);
   mqtt.publish((baseTopic + "/effect").c_str(),
-               effects[lightState.effect].name, true);
+               lightState.streaming ? STREAM_EFFECT_NAME
+                                    : effects[lightState.effect].name,
+               true);
 }

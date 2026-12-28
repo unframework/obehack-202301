@@ -22,8 +22,9 @@
 - ✅ soft power button with long-press power-down and inactivity timeout
 - ✅ PlatformIO build
 - remote control via MQTT for Home Assistant integration
-  - keep deep sleep only triggered via long-press, inactivity just blanks LEDs
-  - MQTT with Home Assistant Discovery: `light` entity with on/off and effect select, last-will packet support
+  - ✅ keep deep sleep only triggered via long-press, inactivity just blanks LEDs
+  - ✅ MQTT with Home Assistant Discovery: `light` entity with on/off and effect select, last-will packet support
+  - ✅ stream as an effect: auto-switch on 256-byte frames, back to last ambient effect after 5 min idle
   - stream mode improvements: idle anim (corner pixel blink?)
   - TBD: switch stream mode to accept DDP on port 4048 instead of raw bytes
 

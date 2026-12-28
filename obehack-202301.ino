@@ -32,7 +32,7 @@ unsigned int localUDPPort = 7007; // local port to listen on
 
 unsigned char inputBuffer[256]; // pixel buffer as received over UDP
 
-#define AMBIENCE_WAIT_MS 5000
+#define STREAM_IDLE_MS (5 * 60000UL)
 #define INACTIVITY_WAIT_MS (6 * 60 * 60000UL)
 #define RENDER_REPORT_FRAMES 256
 
@@ -59,10 +59,22 @@ void setLightOn(bool on) {
   publishHALightState();
 }
 
+void setStreaming(bool streaming) {
+  if (lightState.streaming != streaming) {
+    lightState.streaming = streaming;
+    publishHALightState();
+  }
+}
+
 void ambienceYield() {
   const unsigned long currentTime = millis();
 
-  if (lightState.on && currentTime - streamFrameTime >= AMBIENCE_WAIT_MS) {
+  if (lightState.streaming &&
+      currentTime - streamFrameTime >= STREAM_IDLE_MS) {
+    setStreaming(false);
+  }
+
+  if (lightState.on && !lightState.streaming) {
     const unsigned long renderStartMicros = micros();
     effects[lightState.effect].render(renderBuffer);
     renderMicrosTotal += micros() - renderStartMicros;
@@ -108,7 +120,6 @@ void ambienceYield() {
 
 void setup() {
   activityTime = millis();
-  streamFrameTime = activityTime - AMBIENCE_WAIT_MS;
 
   // button and reference pin
   initButton();
@@ -171,21 +182,17 @@ void loop() {
   updateHA();
 
   if (haState.commanded) {
-    activityTime = millis();
+    activityTime = streamFrameTime = millis();
     applyLightState();
     publishHALightState();
   }
 
-  // receive incoming UDP packet
   const int packetSize = UDP.parsePacket();
 
-  if (packetSize) {
-    // hold off ambience while we are receiving data
-    streamFrameTime = activityTime = millis();
-
-    const int len = UDP.read(inputBuffer, 256);
-    if (len == 256) {
-      updateRenderQueue(inputBuffer);
-    }
+  if (packetSize == sizeof(inputBuffer) &&
+      UDP.read(inputBuffer, sizeof(inputBuffer)) == packetSize) {
+    activityTime = streamFrameTime = millis();
+    setStreaming(true);
+    updateRenderQueue(inputBuffer);
   }
 }
