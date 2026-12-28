@@ -13,17 +13,20 @@ struct Grating {
   unsigned long periodCycleMs;
   float originOrbitPx;
   unsigned long originCycleMs;
+  float flarePerPx;
 };
 
 const Grating GRATINGS[] = {
-    {0.05f, 0.09f, 0.11f, 60000, 3.0f, 180000},
-    {M_PI / 2 - 0.04f, 0.095f, 0.105f, 83000, 2.5f, 230000},
+    {0.05f, 0.095f, 0.105f, 60000, 3.0f, 180000, 0.001f},
+    {M_PI / 2 - 0.04f, 0.1f, 0.3f, 300000, 2.5f, 230000, 0.0f},
 };
 const int GRATING_COUNT = sizeof(GRATINGS) / sizeof(GRATINGS[0]);
 
 struct GratingFrame {
-  float waveX;
-  float waveY;
+  float dirX;
+  float dirY;
+  float radPerPx;
+  float flarePerPx;
   float originX;
   float originY;
 };
@@ -42,8 +45,10 @@ GratingFrame frameOf(const Grating &grating, unsigned long ms) {
   const float originPhase = cyclePhase(ms, grating.originCycleMs);
 
   return {
-      cosf(grating.angleRad) * radPerPx,
-      sinf(grating.angleRad) * radPerPx,
+      cosf(grating.angleRad),
+      sinf(grating.angleRad),
+      radPerPx,
+      grating.flarePerPx,
       CENTER_X + grating.originOrbitPx * cosf(originPhase),
       CENTER_Y + grating.originOrbitPx * sinf(originPhase),
   };
@@ -63,8 +68,13 @@ void renderMoire(unsigned char *buffer) {
 
     float transmission = 1.0f;
     for (const GratingFrame &frame : frames) {
-      const float phase = (col - frame.originX) * frame.waveX +
-                          (row - frame.originY) * frame.waveY;
+      const float dx = col - frame.originX;
+      const float dy = row - frame.originY;
+      const float along = dx * frame.dirX + dy * frame.dirY;
+      const float across = dy * frame.dirX - dx * frame.dirY;
+
+      const float phase =
+          along * frame.radPerPx * (1.0f + across * frame.flarePerPx);
       transmission *= 0.5f + 0.5f * sinf(phase);
     }
 
