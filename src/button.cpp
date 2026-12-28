@@ -36,12 +36,12 @@ void updateBaseButton() {
 
   bool newPressed = pressedState;
   if (buttonPinState == LOW) {
-    buttonLowCount = max(buttonLowTriggerCount, buttonLowCount + 1);
+    buttonLowCount = min(buttonLowTriggerCount, buttonLowCount + 1);
     if (buttonLowCount >= buttonLowTriggerCount) {
       newPressed = true;
     }
   } else {
-    buttonLowCount = min(0, buttonLowCount - 1);
+    buttonLowCount = max(0, buttonLowCount - 1);
     if (buttonLowCount == 0) {
       newPressed = false;
     }
