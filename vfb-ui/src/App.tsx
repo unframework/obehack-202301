@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-import { VFBCanvas, VFBRenderCallback } from './VFBCanvas';
+import { VFBPanel, VFBRenderCallback } from './VFBPanel';
 
 const CODE_SERVER_URL = '/api'; // proxied http://localhost:3000/
 
@@ -71,11 +71,5 @@ export const App = () => {
     };
   }, []);
 
-  return (
-    <div className="flex flex-column justify-center items-center w-full h-full">
-      <div className="flex border border-neutral-600">
-        <VFBCanvas render={vfbRenderer} />
-      </div>
-    </div>
-  );
+  return <VFBPanel render={vfbRenderer} />;
 };
