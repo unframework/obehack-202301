@@ -17,7 +17,7 @@ struct Grating {
 };
 
 const Grating GRATINGS[] = {
-    {0.05f, 0.095f, 0.105f, 60000, 3.0f, 180000, 0.001f},
+    {0.05f, 0.095f, 0.105f, 67000, 3.0f, 180000, 0.001f},
     {M_PI / 2 - 0.04f, 0.1f, 0.3f, 300000, 2.5f, 230000, 0.0f},
 };
 const int GRATING_COUNT = sizeof(GRATINGS) / sizeof(GRATINGS[0]);
